@@ -7,7 +7,7 @@ header,nav,section{display:flex;align-items:center;justify-content:space-between
 article{border-radius:11px;background:#cdd8c4;color:#1a271e;border:7px solid #14181c;box-shadow:0 1px 1px #fff4,inset 1px 3px 6px #16241547;padding:8px 12px 5px}
 section{border-bottom:1px solid #293b3038;font:bold 11px monospace;padding-bottom:5px;gap:10px}section span{flex:1}button{border:0;cursor:pointer;color:inherit;font:inherit;touch-action:manipulation;background:transparent;padding:0}section button{display:flex;gap:5px;align-items:center}svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 input,output{display:block;width:100%;background:none;border:none;font:22px monospace;color:inherit;outline:none;overflow:auto;white-space:nowrap;padding:0}input{height:39px}output{text-align:right;font-size:34px;height:43px;line-height:43px;scrollbar-width:none}
-nav{margin:13px 0 18px;gap:7px}nav button{flex:1;font:bold 12px Arial;background:#41464e;border-radius:19px;height:34px;display:grid;place-items:center;box-shadow:0 2px 2px #080a0c,inset 0 1px #ffffff36}nav button:first-child{color:#cefa83;flex:1.35}nav button:last-child{flex:1.35}nav .active{background:#c6f47c;color:#222}nav button:nth-child(3),nav button:nth-child(4){font-size:21px}
+nav{margin:13px 0 18px;gap:7px}nav button{flex:1;font:bold 12px Arial;background:#41464e;border-radius:19px;height:34px;display:grid;place-items:center;box-shadow:0 2px 2px #080a0c,inset 0 1px #ffffff36}nav button:first-child{color:#cefa83;flex:1.35}nav button:last-child{flex:1.35}#shift.active{background:#c6f47c;color:#222}nav button:nth-child(3),nav button:nth-child(4){font-size:21px}
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:19px 8px}.grid button{position:relative;background:linear-gradient(#484e56,#383d45);border-radius:9px;height:clamp(33px,4.6svh,41px);font:17px Arial;box-shadow:0 3px 0 #101318,0 4px 4px #0005,inset 0 1px 1px #ffffff40}
 i{position:absolute;top:-15px;left:0;width:100%;font:11px Arial;color:#c8ef8e}
 #nums{grid-template-columns:repeat(5,1fr);margin-top:19px;gap:10px}#nums button{font:bold 23px Arial;color:#20252b;background:linear-gradient(#f7f7f4,#d6d8d6);height:clamp(39px,6svh,52px);border-radius:10px 10px 14px 14px}#nums .op{background:linear-gradient(#757f8b,#626b77);color:white}#nums .clear{background:#a6b4bd;font-size:17px}#nums button:last-child{background:#c0ef77}#nums .tiny{font-size:17px}button:hover{filter:brightness(1.08)}.grid button:active,nav button:active{transform:translateY(2px);box-shadow:0 1px #111}
@@ -20,7 +20,7 @@ body{align-content:center;row-gap:26px}footer{color:#606861;font:500 13px/20px A
 <header><div><strong>ARC</strong><em>fx-991</em><small>SCIENTIFIC CALCULATOR</small></div><div class="solar"></div></header>
 <article><section><button id="unit" onclick="angle()">DEG ▾</button><span id="status">计算</span><button onclick="historyList()"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2"/></svg>历史</button></section>
 <input id="expr" inputmode="none" autocomplete="off" spellcheck="false" aria-label="算式"><output id="out">0</output></article>
-<nav><button id="shift" onclick="toggle()">SHIFT</button><button onclick="menu()" aria-label="功能菜单"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><button onclick="move(-1)">‹</button><button onclick="move(1)">›</button><button onclick="format()">S⇔D</button><button onclick="angle()">角度</button></nav>
+<nav><button id="shift" aria-pressed="false" onclick="toggle()">SHIFT</button><button onclick="menu()" aria-label="功能菜单"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><button onclick="move(-1)">‹</button><button onclick="move(1)">›</button><button onclick="format()">S⇔D</button><button onclick="angle()">角度</button></nav>
 <div class="grid" id="sci"></div><div class="grid" id="nums"></div>
 </main><footer>由LMY制作</footer><dialog id="modal"><header><span id="heading"></span><button onclick="modal.close()">关闭 ×</button></header><div id="list"></div></dialog>
 <script>
@@ -29,7 +29,11 @@ let u=0,units=['DEG','RAD','GRAD'],ans=0,mem=0,done=false,shifted=false,hist=[],
 const scale=()=>[M.PI/180,1,M.PI/200][u]
 function fail(s='算式有误'){throw Error(s)}
 function fact(n){if(!Number.isInteger(n)||n<0||n>170)fail('阶乘范围 0～170');let a=1;while(n>1)a*=n--;return a}
-function calc(s){
+let ansDms=false
+function calc(s,display={}){
+let trigDepth=0
+s=s.replaceAll("'",'′').replaceAll('"','″')
+
 s=s.replace(/\s/g,'').replaceAll('×','*').replaceAll('÷','/').replaceAll('−','-').replaceAll('√','sqrt').replaceAll('²','^2').replaceAll('³','^3').replaceAll('，',',')
 if(s.length>800)fail('算式过长')
 let t=s.match(/(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?|[a-zA-Z]+|./g)||[],i=0,peek=()=>t[i],eat=x=>peek()===x&&++i,k=scale()
@@ -44,7 +48,10 @@ else if(a==='('){x=parse();close()}
 else if(Object.hasOwn(constants,a))x=constants[a]
 else if(Object.hasOwn(fn,a)){
 if(!eat('('))fail()
+const consumesAngle=['sin','cos','tan','Rec'].includes(a)
+if(consumesAngle)trigDepth++
 let args=[parse()];while(eat(','))args.push(parse());close()
+if(consumesAngle)trigDepth--
 if(fn[a].length&&args.length!==fn[a].length)fail('参数数量有误')
 x=fn[a](...args)
 if(Array.isArray(x)){if(p||peek())fail();return x.map(check)}
@@ -53,11 +60,13 @@ if(['sin','cos','tan'].includes(a)&&M.abs(x)<1e-15)x=0
 else if(!isNaN(+a))x=+a
 else fail()
 check(x)
+if(a==='Ans'&&ansDms&&!trigDepth)display.dms=true
 while(true){
 let op=peek()
 if(eat('!')){x=fact(x);continue}
 if(eat('%')){x/=100;continue}
 if(eat('°')){
+if(!trigDepth)display.dms=true
 if(!isNaN(+peek())){x+=+t[i++]/60;if(eat('′')||eat('°')){if(!isNaN(+peek())){x+=+t[i++]/3600;eat('″')||eat('°')}}}
 continue}
 let implicit=op&&(/^[a-zA-Zπ(]/.test(op)||(!isNaN(+op)&&t[i-1]===')'))
@@ -70,16 +79,16 @@ x=check(op==='^'?x**b:op==='+'?x+b:op==='-'?x-b:op==='/'?x/b:x*b)
 return check(x)}
 let val=parse();if(i!==t.length)fail();return val}
 function num(x){return String(+x.toPrecision(12))}
-function dms(x){let a=M.round(M.abs(x)*3600000);return (x<0?'−':'')+M.floor(a/3600000)+'°'+M.floor(a/60000)%60+'′'+(a%60000)/1000+'″'}
+function dms(x){let a=M.round(M.abs(x)*3600000);return (a&&x<0?'−':'')+M.floor(a/3600000)+'°'+M.floor(a/60000)%60+'′'+(a%60000)/1000+'″'}
 function frac(x){for(let i=1;i<=10000;i++){let n=M.round(x*i);if(n&&M.abs(n/i-x)<1e-12*M.abs(x))return i===1?num(x):n+'/'+i}return num(x)}
 function show(s){O.textContent=s;O.style.fontSize=M.max(16,M.min(34,(O.clientWidth-4)/(.62*s.length)))+'px';O.scrollLeft=0}
 function render(){show(Array.isArray(result)?(E.value.includes('Pol')?'r = ':'x = ')+num(result[0])+(E.value.includes('Pol')?'   θ = ':'   y = ')+num(result[1]):[num,frac,dms][fmt](result))}
 function run(){
 if(!E.value)return
-try{result=calc(E.value);ans=Array.isArray(result)?result[0]:result;done=true;fmt=0;render()
+try{const display={};result=calc(E.value,display);ansDms=!!display.dms&&!Array.isArray(result);ans=Array.isArray(result)?result[0]:result;done=true;fmt=ansDms?2:0;render()
 hist.unshift([E.value,O.textContent,u]);hist.length=M.min(60,hist.length)}
 catch(e){done=false;show(e.message.length>20?'算式有误':e.message)}}
-function format(f){if(!done)run();if(done&&!Array.isArray(result)){fmt=f??(fmt===1?0:1);render()}}
+function format(f){if(!done)run();if(done&&!Array.isArray(result)){fmt=f??(fmt===0?1:0);ansDms=fmt===2;render()}}
 function angle(){u=(u+1)%3;$('unit').textContent=units[u]+' ▾';if(done&&!E.value.includes('Ans'))run()}
 function pos(n){E.focus();E.setSelectionRange(n,n)}
 function move(d){done=false;pos(M.max(0,E.selectionStart+d))}
@@ -96,7 +105,7 @@ E.setRangeText(v,E.selectionStart,E.selectionEnd,'end');E.focus();if(E.selection
 const rows=['a/b x² √ xʸ log ln','sin cos tan ( ) °′″','(−) π Pol Rec , x⁻¹'].join(' ').split(' '), alt='％ x³ ∛ ⁿ√ 10ˣ eˣ sin⁻¹ cos⁻¹ tan⁻¹ nPr nCr x! |x| e STO M Ans Σ'.split(' ')
 let codes={'a/b':'÷','x²':'²','x³':'³','√':'√(','∛':'cbrt(','xʸ':'^','ⁿ√':'root(','10ˣ':'10^(','eˣ':'exp(','sin⁻¹':'asin(','cos⁻¹':'acos(','tan⁻¹':'atan(','(−)':'−','x⁻¹':'^(−1)','x!':'!','|x|':'abs(','％':'%','×10ˣ':'×10^','Σ':'sum('}
 function keys(){let g=$('sci');g.replaceChildren();rows.forEach((a,j)=>{let b=document.createElement('button'),v=shifted?alt[j]:a;b.textContent=v;let i=document.createElement('i');i.textContent=shifted?a:alt[j];b.append(i);b.onclick=()=>key(codes[v]||(['sin','cos','tan','log','ln','Pol','Rec','nPr','nCr'].includes(v)?v+'(':v));g.append(b)})}
-function toggle(){shifted=!shifted;$('shift').classList.toggle('active',shifted);keys()}
+function toggle(){shifted=!shifted;$('shift').setAttribute('aria-pressed',String(shifted));$('shift').classList.toggle('active',shifted);keys()}
 keys()
 '7 8 9 DEL AC 4 5 6 × ÷ 1 2 3 + − 0 . ×10ˣ Ans ='.split(' ').forEach(v=>{let b=document.createElement('button');b.textContent=v;b.className=['AC','DEL'].includes(v)?'clear':'×÷+−'.includes(v)?'op':v.length>1?'tiny':'';b.onclick=()=>key(codes[v]||v);$('nums').append(b)})
 function panel(title,items,info=''){$('heading').textContent=title;let l=$('list');l.replaceChildren();for(let [label,act] of items){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{modal.close();act()};l.append(b)}if(info){let p=document.createElement('p');p.textContent=info;l.append(p)}modal.showModal()}
