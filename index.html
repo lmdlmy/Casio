@@ -64,7 +64,7 @@ if(['sin','cos','tan'].includes(a)&&M.abs(x)<1e-15)x=0
 else if(!isNaN(+a))x=+a
 else fail()
 check(x)
-if(a==='Ans'&&ansDms&&!trigDepth)display.dms=true
+if(a==='Ans'&&ansDms){if(trigDepth)x*=M.PI/180/k;else display.dms=true}
 while(true){
 let op=peek()
 if(eat('!')){x=fact(x);continue}
@@ -72,6 +72,7 @@ if(eat('%')){x/=100;continue}
 if(eat('°')){
 if(!trigDepth)display.dms=true
 if(!isNaN(+peek())){x+=+t[i++]/60;if(eat('′')||eat('°')){if(!isNaN(+peek())){x+=+t[i++]/3600;eat('″')||eat('°')}}}
+if(trigDepth)x*=M.PI/180/k
 continue}
 let implicit=op&&(/^[a-zA-Zπ(]/.test(op)||(!isNaN(+op)&&t[i-1]===')'))
 let prec=op==='^'?4:implicit||op==='*'||op==='/'?2:op==='+'||op==='-'?1:0
@@ -144,7 +145,7 @@ keys()
 '7 8 9 DEL AC 4 5 6 × ÷ 1 2 3 + − 0 . ×10ˣ Ans ='.split(' ').forEach(v=>{let b=document.createElement('button');b.textContent=v;b.className=['AC','DEL'].includes(v)?'clear':'×÷+−'.includes(v)?'op':v.length>1?'tiny':'';b.onclick=()=>key(codes[v]||v);$('nums').append(b)})
 function panel(title,items,info=''){$('heading').textContent=title;let l=$('list');l.replaceChildren();for(let [label,act] of items){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{modal.close();act()};l.append(b)}if(info){let p=document.createElement('p');p.textContent=info;l.append(p)}modal.showModal()}
 function historyList(){panel('计算历史',hist.map(([a,b,c])=>[units[c]+' · '+a+' = '+b,()=>{E.value=a;u=c;$('unit').textContent=units[u]+' ▾';done=false;show(b);pos(a.length)}]).concat(hist.length?[[ '清空历史',()=>hist=[]]]:[]),hist.length?'点击算式可重新编辑。':'暂无记录')}
-function menu(){panel('函数与示例',[['转换为度分秒',()=>format(2)],...['mean','sum','sinh','cosh','tanh'].map((v,i)=>[['平均值','求和','双曲正弦','双曲余弦','双曲正切'][i]+'   '+v,()=>key(v+'(')]),...['sin(30°15′20″)','Pol(−3,4)','Rec(5,30)','nCr(10,3)','root(3,27)'].map(a=>['试算   '+a,()=>{key('AC');key(a);run()}])],'角度示例请用 DEG。每输入一组度、分、秒数字后按 °′″，结果处再按可转换。Pol 返回半径和主值角，Rec 返回 x 和 y。STO 保存结果到 M，双值结果取第一项。')}
+function menu(){panel('函数与示例',[['转换为度分秒',()=>format(2)],...['mean','sum','sinh','cosh','tanh'].map((v,i)=>[['平均值','求和','双曲正弦','双曲余弦','双曲正切'][i]+'   '+v,()=>key(v+'(')]),...['sin(30°15′20″)','Pol(−3,4)','Rec(5,30)','nCr(10,3)','root(3,27)'].map(a=>['试算   '+a,()=>{key('AC');key(a);run()}])],'三角函数中带 ° 的角度按度计算，纯数字使用当前角度模式。每输入一组度、分、秒数字后按 °′″，结果处再按可转换。Pol 返回半径和主值角，Rec 返回 x 和 y。STO 保存结果到 M，双值结果取第一项。')}
 E.oninput=()=>done=false
 document.addEventListener('keydown',e=>{if(modal.open||e.ctrlKey||e.metaKey||e.altKey)return
 let v=({Enter:'=',Escape:'AC',Backspace:'DEL','*':'×','/':'÷','-':'−'})[e.key]||e.key
